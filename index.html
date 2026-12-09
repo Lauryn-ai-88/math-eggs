@@ -300,11 +300,12 @@ td:last-child,th:last-child,td:nth-child(2),th:nth-child(2),td:nth-child(3),th:n
 </style>
 <div id="fx" style="position:fixed;inset:0;pointer-events:none;z-index:60"></div>
 <style>
-.home{position:fixed;inset:0;z-index:44;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:3vh;padding:max(64px,env(safe-area-inset-top)) 16px 24px}
+.home{position:fixed;inset:0;z-index:44;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:2.4vh;padding:max(66px,calc(env(safe-area-inset-top) + 56px)) 16px max(20px,env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch}
 .home.on{display:flex}
+.homenote{text-align:center;font-size:14px;opacity:.75;margin:6px 0 0;max-width:520px}
 .home h2{margin:0;font-size:clamp(32px,6vh,60px);color:var(--accent)}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(42vw,240px),1fr));gap:clamp(12px,3vw,28px);width:min(100%,620px)}
-.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;aspect-ratio:1;background:var(--panel);border:4px solid var(--soft);border-radius:26px;box-shadow:0 6px 0 var(--soft);font-weight:700;font-size:clamp(17px,2.6vh,24px);padding:14px;animation:pop .45s cubic-bezier(.3,1.7,.5,1) backwards}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(40vw,168px),1fr));gap:clamp(10px,2.4vw,22px);width:min(100%,800px)}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;aspect-ratio:1;background:var(--panel);border:4px solid var(--soft);border-radius:26px;box-shadow:0 6px 0 var(--soft);font-weight:700;font-size:clamp(17px,2.6vh,24px);padding:14px;animation:pop .45s cubic-bezier(.3,1.7,.5,1) backwards}
 .tile:active{transform:translateY(4px);box-shadow:0 2px 0 var(--soft)}
 .tile .ic{flex:1;width:100%;min-height:0;display:grid;place-items:center;position:relative}
 .tile .ic svg{position:absolute;inset:6%;width:88%;height:88%;overflow:visible}
@@ -1163,7 +1164,7 @@ function fillVoices(){const el=$('#sVoice');if(!el)return;let vs=[];try{vs=speec
  el.value=vs.some(v=>v.voiceURI===S.set.voice)?S.set.voice:''}
 try{speechSynthesis.addEventListener('voiceschanged',fillVoices)}catch(e){}
 const TILE={skip2:'Count by 2s',skip5:'Count by 5s',skip10:'Count by 10s',numberline:'Number line',oddeven:'Odd or even',hand:"What's inside?",placevalue:'Build numbers',compare:'More or less',regroup:'Make a ten'};
-function allowedList(){const a=S.set.allowed;const L=Object.keys(CONCEPTS).filter(k=>a?a[k]:k===cid());return L.length?L:[cid()]}
+function allowedList(){const a=S.set.allowed;const L=Object.keys(CONCEPTS).filter(k=>a?a[k]:true);return L.length?L:[cid()]}
 function tileIcon(k){
  if(k==='hand')return`<div class="ic">${eggSVG({id:'tile',c1:'#ff8fb1',c2:'#ffd6e3',pat:1,cracks:0})}<span class="q">?</span></div>`;
  if(k==='placevalue')return`<div class="ic">${blockLayout(132).svg.replace('style="width:0;height:0"','')}</div>`;
@@ -1177,7 +1178,7 @@ function tileIcon(k){
 function homeShow(){
  const L=allowedList();if(L.length<2){$('#home').classList.remove('on');return false}
  gen++;Q=null;$('#fx').innerHTML='';try{speechSynthesis.cancel()}catch(e){}
- $('#home').innerHTML=`<h2>Pick a game!</h2><div class="tiles">${L.map((k,i)=>`<button class="tile" data-c="${k}" style="animation-delay:${i*90}ms">${tileIcon(k)}<span>${TILE[k]}</span></button>`).join('')}</div>`;
+ $('#home').innerHTML=`<h2>Pick a game!</h2><div class="tiles">${L.map((k,i)=>`<button class="tile" data-c="${k}" style="animation-delay:${i*90}ms">${tileIcon(k)}<span>${TILE[k]}</span></button>`).join('')}</div><p class="homenote">Grown-ups: press and hold the ⚙︎ button (top right) for about 2 seconds to open settings.</p>`;
  $('#home').classList.add('on');say('Pick a game!');return true}
 $('#home').addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t||busy)return;wake();busy=true;t.classList.add('picked');chime();say(TILE[t.dataset.c]);
  later(()=>{busy=false;S.set.concept=t.dataset.c;save();$('#home').classList.remove('on');celebrate=null;levelUp=false;nextRound()},700)});
