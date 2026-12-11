@@ -410,7 +410,7 @@ const ZZ=[[0,62],[10,55],[20,67],[30,55],[40,67],[50,55],[60,67],[70,55],[80,67]
 /* ===== saved state (this device only) ===== */
 const KEY='mathEggs.v1';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-const DEF={allowed:null,handVoice:true,concept:'compare',stage:{skip2:'auto',skip5:'auto',skip10:'auto',hand:'auto',numberline:'auto',placevalue:'auto',oddeven:'auto',compare:'auto',regroup:'auto'},handNums:'dots',words:{more:true,fewer:true,greater:true,less:true},wrong:'roll',pick:false,taps:3,sound:true,speak:false};
+const DEF={need:10,allowed:null,handVoice:true,concept:'compare',stage:{skip2:'auto',skip5:'auto',skip10:'auto',hand:'auto',numberline:'auto',placevalue:'auto',oddeven:'auto',compare:'auto',regroup:'auto'},handNums:'dots',words:{more:true,fewer:true,greater:true,less:true},wrong:'roll',pick:false,taps:3,sound:true,speak:false};
 const freshP=()=>({cur:1,streak:0,recent:[]}),freshSt=()=>({n:0,c:0,w:{},s:{}});
 let S={lv:3,set:JSON.parse(JSON.stringify(DEF)),prog:{skip2:freshP(),skip5:freshP(),skip10:freshP(),hand:freshP(),numberline:freshP(),placevalue:freshP(),oddeven:freshP(),compare:freshP(),regroup:freshP()},stats:{skip2:freshSt(),skip5:freshSt(),skip10:freshSt(),hand:freshSt(),numberline:freshSt(),placevalue:freshSt(),oddeven:freshSt(),compare:freshSt(),regroup:freshSt()},basket:[],opened:0};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){const js=j.set||{};S.basket=j.basket||[];S.opened=j.opened||0;
@@ -1060,15 +1060,15 @@ function newQ(){
  if(levelUp){levelUp=false;toast('Level '+P().cur+'!');fanfare()}
  later(()=>{if(Q&&!Q.hold)Q.locked=false},450)}
 function record(ok){
- if(ok&&Q.kind==='ways')P().streak=Math.max(P().streak,4);
+ if(ok&&Q.kind==='ways')P().streak=Math.max(P().streak,(S.set.need||10)-1);
  const st=S.stats[cid()],pr=P(),w=st.w[Q.key]||(st.w[Q.key]={n:0,c:0}),g=st.s[pr.cur]||(st.s[pr.cur]={n:0,c:0});
  st.n++;w.n++;g.n++;if(ok){st.c++;w.c++;g.c++}
  pr.streak=ok?pr.streak+1:0;pr.recent=[...pr.recent,ok?1:0].slice(-3);
- if(S.set.stage[cid()]!=='auto'&&pr.streak>=5){celebrate={lvl:pr.cur,fixed:true};pr.streak=0}
+ if(S.set.stage[cid()]!=='auto'&&pr.streak>=(S.set.need||10)){celebrate={lvl:pr.cur,fixed:true};pr.streak=0}
  if(S.set.stage[cid()]==='auto'){
   const L=CONCEPTS[cid()].stages.length;
-  if(pr.streak>=5&&pr.cur<L){celebrate={lvl:pr.cur};pr.cur++;pr.streak=0;pr.recent=[];levelUp=true}
-  else if(pr.streak>=5){celebrate={lvl:pr.cur,final:true};pr.streak=0}
+  if(pr.streak>=(S.set.need||10)&&pr.cur<L){celebrate={lvl:pr.cur};pr.cur++;pr.streak=0;pr.recent=[];levelUp=true}
+  else if(pr.streak>=(S.set.need||10)){celebrate={lvl:pr.cur,final:true};pr.streak=0}
   else if(pr.recent.length===3&&pr.recent.filter(x=>!x).length>=2&&pr.cur>1){pr.cur--;pr.streak=0;pr.recent=[]}}
  save()}
 function win(){chime();const g0=gen;later(()=>{if(g0!==gen)return;if(S.set.pick){eggs=[eggs[0],newEgg(),newEgg()];drawEggs()}setMode(S.set.pick?'pick':'crack')},900)}
@@ -1081,7 +1081,7 @@ function lose(){
 function nextRound(){const go=()=>{eggs=[newEgg()];drawEggs();setMode('wait');newQ()};if(celebrate){const c=celebrate;celebrate=null;party(c,go)}else go()}
 function party(c,done){
  let won=(P().won||[]).slice();if(!won.length)won=S.basket.slice(-5);P().won=[];save();
- const list=won.slice(-15),el=$('#party'),title=c.final?`You beat ${CONCEPTS[cid()].title.split(':')[0]}!`:c.fixed?'5 in a row!':`Level ${c.lvl} done!`;
+ const list=won.slice(-15),el=$('#party'),title=c.final?`You beat ${CONCEPTS[cid()].title.split(':')[0]}!`:c.fixed?`${S.set.need||10} in a row!`:`Level ${c.lvl} done!`;
  el.innerHTML=`<h2>${title}</h2><p>You won ${won.length} emoji${won.length===1?'':'s'}!</p><div class="troop${list.length>8?' many':''}" id="troop">${list.map((e,i)=>`<button style="--i:${i}" data-e="${e}" aria-label="${e}">${e}</button>`).join('')}</div><p id="ptxt"></p><div id="pbtn"></div>`;
  const cols=['#ff5d8f','#6f3fd0','#5fb8ff','#2b8552','#ff9a5c','#13877a'];
  for(let i=0;i<28;i++){const d=document.createElement('span');d.className='conf';d.style.left=rint(0,100)+'%';d.style.background=cols[i%6];d.style.animationDelay=(Math.random()*1.6).toFixed(2)+'s';el.appendChild(d)}
@@ -1108,9 +1108,10 @@ function openSheet(){
  $('#sheetBody').innerHTML=`<h2>Grown-up settings</h2><p class="muted">Saved on this device only.</p>
  <label class="row">Concept<select id="sCon">${Object.values(CONCEPTS).map(c=>`<option value="${c.id}">${c.title}</option>`).join('')}</select></label>
  <fieldset><legend>Games he can pick from the home screen (pick 2+ to show it)</legend>${Object.values(CONCEPTS).map(c=>`<label class="chk"><input type="checkbox" data-al="${c.id}" ${allowedList().includes(c.id)?'checked':''}>${TILE[c.id]}</label>`).join('')}</fieldset>
- <label class="row">Level<select id="sStage"><option value="auto">Auto: up after 5 right in a row</option>${C.stages.map(x=>`<option value="${x.n}">${x.n}. ${x.name}</option>`).join('')}</select></label>
+ <label class="row">Level<select id="sStage"><option value="auto">Auto: up after ${s.need||10} right in a row</option>${C.stages.map(x=>`<option value="${x.n}">${x.n}. ${x.name}</option>`).join('')}</select></label>
  ${cid()==='hand'?`<label class="chk"><input type="checkbox" id="sHV" ${s.handVoice?'checked':''}>Hand game voice: says the question, then a reminder every 10 seconds</label>`:''}
  ${cid()==='compare'?`<fieldset><legend>Words for "pick" levels</legend>${W4.map(w=>`<label class="chk"><input type="checkbox" data-w="${w}" ${s.words[w]?'checked':''}>${w}</label>`).join('')}</fieldset>`:''}
+ <label class="row">Right in a row to level up<select id="sNeed">${[5,8,10,15,20].map(n=>`<option ${n==(s.need||10)?'selected':''}>${n}</option>`).join('')}</select></label>
  <label class="row">Wrong answer<select id="sWrong"><option value="roll">Egg rolls away</option><option value="gentle">Egg stays (gentle)</option></select></label>
  <label class="row">Taps to open egg<select id="sTaps">${[1,2,3,4,5].map(n=>`<option ${n==s.taps?'selected':''}>${n}</option>`).join('')}</select></label>
  <label class="chk"><input type="checkbox" id="sPick" ${s.pick?'checked':''}>Pick-an-egg: after a right answer, 3 eggs appear and he chooses one</label>
@@ -1138,6 +1139,7 @@ $('#sheet').addEventListener('change',e=>{
  else if(t.id==='sNums'){s.handNums=t.value;dirty=true}
  else if(t.id==='sHV')s.handVoice=t.checked;
  else if(t.id==='sVoice'){s.voice=t.value;speak("What's inside?")}
+ else if(t.id==='sNeed'){s.need=+t.value;save();openSheet();return}
  else if(t.id==='sWrong')s.wrong=t.value;
  else if(t.id==='sTaps')s.taps=+t.value;
  else if(t.id==='sPick')s.pick=t.checked;
